@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ระบบตั้งค่า IP และ Nginx Config - Registry Server</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #4a5568 0%, #2d3748 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: #333;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            flex: 1;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 2.2em;
+            margin-bottom: 10px;
+            text-shadow: 1px 1px 3px rgba(0,0,0,0.5);
+        }
+
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .tab-btn {
+            flex: 1;
+            min-width: 180px;
+            padding: 12px 20px;
+            background: rgba(255,255,255,0.15);
+            color: white;
+            border: 1px solid rgba(255,255,255,0.2);
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1em;
+            transition: all 0.2s;
+        }
+
+        .tab-btn:hover {
+            background: rgba(255,255,255,0.25);
+        }
+
+        .tab-btn.active {
+            background: #4299e1;
+            border-color: #4299e1;
+        }
+
+        .card {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+            display: none;
+        }
+
+        .card.active {
+            display: block;
+        }
+
+        .card h2 {
+            color: #2d3748;
+            margin-bottom: 20px;
+            font-size: 1.6em;
+            border-bottom: 2px solid #e2e8f0;
+            padding-bottom: 10px;
+        }
+
+        .info-box {
+            background: #edf2f7;
+            border-left: 3px solid #4299e1;
+            padding: 12px;
+            margin-bottom: 20px;
+            border-radius: 4px;
+            font-size: 0.95em;
+        }
+
+        .info-box strong {
+            color: #2d3748;
+        }
+
+        .form-group {
+            margin-bottom: 18px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 6px;
+            font-weight: 600;
+            color: #4a5568;
+            font-size: 0.95em;
+        }
+
+        .form-group input,
+        .form-group textarea,
+        .form-group select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #cbd5e0;
+            border-radius: 6px;
+            font-size: 0.95em;
+            transition: border-color 0.2s;
+        }
+
+        .form-group input:focus,
+        .form-group textarea:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: #4299e1;
+        }
+
+        .form-group textarea {
+            min-height: 200px;
+            font-family: 'Courier New', monospace;
+            resize: vertical;
+            font-size: 0.9em;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 6px;
+            font-size: 0.95em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            margin-right: 8px;
+            margin-top: 8px;
+        }
+
+        .btn-primary {
+            background: #4299e1;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #3182ce;
+        }
+
+        .btn-danger {
+            background: #e53e3e;
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #c53030;
+        }
+
+        .btn-success {
+            background: #38a169;
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #2f855a;
+        }
+
+        .btn-warning {
+            background: #dd6b20;
+            color: white;
+        }
+
+        .btn-warning:hover {
+            background: #c05621;
+        }
+
+        .status {
+            padding: 12px;
+            border-radius: 6px;
+            margin-bottom: 15px;
+            font-size: 0.9em;
+        }
+
+        .status.success {
+            background: #c6f6d5;
+            color: #22543d;
+            border: 1px solid #9ae6b4;
+        }
+
+        .status.error {
+            background: #fed7d7;
+            color: #742a2a;
+            border: 1px solid #fc8181;
+        }
+
+        .status.info {
+            background: #bee3f8;
+            color: #2c5282;
+            border: 1px solid #90cdf4;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .current-ip {
+            background: linear-gradient(135deg, #4299e1 0%, #3182ce 100%);
+            color: white;
+            padding: 18px;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .current-ip h3 {
+            margin-bottom: 8px;
+            font-size: 1.1em;
+            font-weight: 600;
+        }
+
+        .current-ip .ip-value {
+            font-size: 1.3em;
+            font-weight: 600;
+            font-family: 'Courier New', monospace;
+        }
+
+        .help-text {
+            font-size: 0.85em;
+            color: #718096;
+            margin-top: 4px;
+        }
+
+        .footer {
+            text-align: center;
+            color: rgba(255,255,255,0.8);
+            padding: 20px;
+            font-size: 0.9em;
+            margin-top: auto;
+        }
+
+        .footer .name {
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+
+        .footer .dept {
+            font-size: 0.9em;
+            opacity: 0.9;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>ระบบตั้งค่า Registry Server</h1>
+            <p>จัดการ IP Configuration และ Nginx Config</p>
+        </div>
+
+        <div class="tabs">
+            <button class="tab-btn active" onclick="showTab('ip-config')">ตั้งค่า IP</button>
+            <button class="tab-btn" onclick="showTab('nginx-config')">Nginx Config</button>
+            <button class="tab-btn" onclick="showTab('status')">สถานะระบบ</button>
+        </div>
+
+        <!-- IP Configuration Tab -->
+        <div id="ip-config" class="card active">
+            <h2>ตั้งค่า IP Address</h2>
+            
+            <div class="grid">
+                <div class="current-ip">
+                    <h3>วงสนาม (ens18)</h3>
+                    <div class="ip-value" id="current-ip1">กำลังโหลด...</div>
+                </div>
+                <div class="current-ip">
+                    <h3>วงผู้เข้าแข่งขัน (ens19)</h3>
+                    <div class="ip-value" id="current-ip2">กำลังโหลด...</div>
+                </div>
+            </div>
+
+            <div class="info-box">
+                <strong>คำเตือน:</strong> การเปลี่ยน IP อาจทำให้การเชื่อมต่อขาดหายไป กรุณาตรวจสอบให้แน่ใจก่อนบันทึก
+            </div>
+
+            <form id="ip-form">
+                <div class="form-group">
+                    <label for="ip1">IP วงสนาม (ens18) *</label>
+                    <input type="text" id="ip1" placeholder="เช่น 172.16.48.29/22" required>
+                    <div class="help-text">รูปแบบ: IP_ADDRESS/SUBNET_MASK</div>
+                </div>
+
+                <div class="form-group">
+                    <label for="gateway">Gateway *</label>
+                    <input type="text" id="gateway" placeholder="เช่น 172.16.48.1" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="dns">DNS Server</label>
+                    <input type="text" id="dns" placeholder="เช่น 8.8.8.8 (เว้นว่างจะใช้ 8.8.8.8)" value="8.8.8.8">
+                </div>
+
+                <div class="form-group">
+                    <label for="ip2">IP วงผู้เข้าแข่งขัน (ens19) *</label>
+                    <input type="text" id="ip2" placeholder="เช่น 10.10.10.1/24" required>
+                </div>
+
+                <button type="button" class="btn btn-primary" onclick="saveIPConfig(false)">
+                    บันทึกและใช้ทันที
+                </button>
+                <button type="button" class="btn btn-danger" onclick="saveIPConfig(true)">
+                    บันทึกและรีบูตเครื่อง
+                </button>
+                <button type="button" class="btn btn-success" onclick="toggleNAT(true)">
+                    เปิด NAT (ให้ผู้เข้าแข่งขันออกเน็ตได้)
+                </button>
+                <button type="button" class="btn btn-warning" onclick="toggleNAT(false)">
+                    ปิด NAT (ไม่ให้ผู้เข้าแข่งขันออกเน็ต)
+                </button>
+            </form>
+
+            <div id="ip-status"></div>
+            <div id="nat-status" class="status info" style="margin-top: 20px;">
+                สถานะ NAT: กำลังโหลด...
+            </div>
+        </div>
+
+        <!-- Nginx Config Tab -->
+        <div id="nginx-config" class="card">
+            <h2>แก้ไข Nginx Configuration</h2>
+            
+            <div class="info-box">
+                <strong>ข้อมูล:</strong> ไฟล์นี้จะถูก mount เข้าไปใน nginx container ที่ /etc/nginx/conf.d/default.conf
+            </div>
+
+            <div class="form-group">
+                <label for="nginx-config-text">Nginx Configuration</label>
+                <textarea id="nginx-config-text" placeholder="กำลังโหลด config..."></textarea>
+                <div class="help-text">แก้ไข config ตามต้องการ แล้วกดบันทึก</div>
+            </div>
+
+            <button type="button" class="btn btn-primary" onclick="loadNginxConfig()">
+                โหลด Config ปัจจุบัน
+            </button>
+            <button type="button" class="btn btn-success" onclick="saveNginxConfig()">
+                บันทึก Config
+            </button>
+            <button type="button" class="btn btn-warning" onclick="reloadNginx()">
+                Reload Nginx (ใช้ config ใหม่)
+            </button>
+
+            <div id="nginx-status"></div>
+        </div>
+
+        <!-- Status Tab -->
+        <div id="status" class="card">
+            <h2>สถานะระบบ</h2>
+            
+            <div class="grid">
+                <div class="current-ip">
+                    <h3>Server IP</h3>
+                    <div class="ip-value" id="server-ip">กำลังโหลด...</div>
+                </div>
+                <div class="current-ip">
+                    <h3>Nginx Container</h3>
+                    <div class="ip-value" id="nginx-status-info">กำลังโหลด...</div>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>Docker Containers Status</label>
+                <div id="containers-status" style="background: #f7fafc; padding: 12px; border-radius: 6px; font-family: monospace; white-space: pre-wrap; font-size: 0.85em; border: 1px solid #e2e8f0;">
+                    กำลังโหลด...
+                </div>
+            </div>
+
+            <button type="button" class="btn btn-primary" onclick="refreshStatus()">
+                รีเฟรชสถานะ
+            </button>
+        </div>
+    </div>
+
+    <div class="footer">
+        <div class="name">ครูภาณุเมศ ชุมภูนท์</div>
+        <div class="dept">แผนกเทคโนโลยีสารสนเทศ วิทยาลัยอาชีวศึกษาอุดรธานี</div>
+    </div>
+
+    <script>
+        // Tab switching
+        function showTab(tabName) {
+            document.querySelectorAll('.card').forEach(card => {
+                card.classList.remove('active');
+            });
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            document.getElementById(tabName).classList.add('active');
+            event.target.classList.add('active');
+            
+            if (tabName === 'status') {
+                refreshStatus();
+            } else if (tabName === 'nginx-config') {
+                loadNginxConfig();
+            }
+        }
+
+        // Load current IPs
+        async function loadCurrentIPs() {
+            try {
+                const response = await fetch('/ip.txt?' + Date.now());
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}`);
+                }
+                const text = await response.text();
+                const lines = text.trim().split('\n').filter(line => line.trim());
+                document.getElementById('current-ip1').textContent = lines[0] || 'ไม่พบ';
+                document.getElementById('current-ip2').textContent = lines[1] || 'ไม่พบ';
+            } catch (error) {
+                console.error('Error loading IPs:', error);
+                document.getElementById('current-ip1').textContent = 'เกิดข้อผิดพลาด';
+                document.getElementById('current-ip2').textContent = 'เกิดข้อผิดพลาด';
+            }
+        }
+
+        // Load NAT status
+        async function loadNATStatus() {
+            try {
+                const response = await fetch('/ipconfig/nat.txt?' + Date.now());
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}`);
+                }
+                const text = await response.text();
+                const isOn = text.trim() === '1';
+                document.getElementById('nat-status').textContent = 
+                    `สถานะ NAT: ${isOn ? 'เปิดอยู่ (ผู้เข้าแข่งขันออกเน็ตได้)' : 'ปิดอยู่ (ผู้เข้าแข่งขันออกเน็ตไม่ได้)'}`;
+                document.getElementById('nat-status').className = 
+                    `status ${isOn ? 'success' : 'error'}`;
+            } catch (error) {
+                console.error('Error loading NAT status:', error);
+                document.getElementById('nat-status').textContent = 'ไม่สามารถโหลดสถานะ NAT';
+                document.getElementById('nat-status').className = 'status error';
+            }
+        }
+
+        // Save IP Config
+        async function saveIPConfig(reboot) {
+            const ip1 = document.getElementById('ip1').value;
+            const gateway = document.getElementById('gateway').value;
+            const dns = document.getElementById('dns').value || '8.8.8.8';
+            const ip2 = document.getElementById('ip2').value;
+
+            if (!ip1 || !gateway || !ip2) {
+                showStatus('ip-status', 'กรุณากรอกข้อมูลให้ครบถ้วน', 'error');
+                return;
+            }
+
+            // Extract IP address (remove /subnet)
+            const ip1Addr = ip1.split('/')[0];
+            const ip2Addr = ip2.split('/')[0];
+            
+            // IP conflict warning
+            const conflictIPs = ['172.16.48.30']; // Proxmox IP
+            if (conflictIPs.includes(ip1Addr)) {
+                if (!confirm(`⚠️ คำเตือน: IP ${ip1Addr} อาจจะชนกับ Proxmox (172.16.48.30)!\n\nยืนยันว่าต้องการเปลี่ยน IP นี้จริงหรือไม่?`)) {
+                    return;
+                }
+            }
+            
+            // Warning for ens19 - should be 10.10.10.1
+            if (ip2Addr !== '10.10.10.1' && !ip2Addr.startsWith('10.10.10.')) {
+                if (!confirm(`⚠️ คำเตือน: IP วงผู้เข้าแข่งขัน (ens19) ควรเป็น 10.10.10.1/24\n\nคุณกำลังตั้งเป็น ${ip2}\n\nยืนยันว่าต้องการเปลี่ยน IP นี้จริงหรือไม่?`)) {
+                    return;
+                }
+            }
+
+            if (!confirm(reboot ? 'ยืนยันการเปลี่ยน IP และรีบูตเครื่อง?' : 'ยืนยันการเปลี่ยน IP?')) {
+                return;
+            }
+
+            try {
+                const response = await fetch('/ipconfig/set.php', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        ip1: ip1,
+                        gw: gateway,
+                        dns: dns,
+                        ip2: ip2,
+                        reboot: reboot
+                    })
+                });
+
+                const text = await response.text();
+                let result;
+                try {
+                    result = JSON.parse(text);
+                } catch (e) {
+                    // Fallback for old version that returns "OK"
+                    if (text.includes('OK')) {
+                        result = { success: true, message: 'OK' };
+                    } else {
+                        result = { success: false, error: text };
+                    }
+                }
+                
+                if (result.success) {
+                    showStatus('ip-status', reboot ? 'กำลังรีบูตเครื่อง...' : 'ตั้งค่า IP เรียบร้อยแล้ว!', 'success');
+                    if (!reboot) {
+                        // Reload IPs immediately and again after 2 seconds
+                        loadCurrentIPs();
+                        setTimeout(() => {
+                            loadCurrentIPs();
+                        }, 2000);
+                    }
+                } else {
+                    showStatus('ip-status', 'เกิดข้อผิดพลาด: ' + (result.error || result.message || text), 'error');
+                }
+            } catch (error) {
+                showStatus('ip-status', 'เกิดข้อผิดพลาด: ' + error.message, 'error');
+            }
+        }
+
+        // Toggle NAT
+        async function toggleNAT(on) {
+            if (!confirm(on ? 'ยืนยันการเปิด NAT (ให้ผู้เข้าแข่งขันออกเน็ตได้)?' : 'ยืนยันการปิด NAT (ไม่ให้ผู้เข้าแข่งขันออกเน็ต)?')) {
+                return;
+            }
+
+            try {
+                const response = await fetch('/ipconfig/nat.php', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ nat: on })
+                });
+
+                const text = await response.text();
+                let result;
+                try {
+                    result = JSON.parse(text);
+                } catch (e) {
+                    // Fallback for old version that returns "OK"
+                    if (text.includes('OK')) {
+                        result = { success: true, message: 'OK' };
+                    } else {
+                        result = { success: false, error: text };
+                    }
+                }
+                
+                if (result.success) {
+                    showStatus('ip-status', on ? 'เปิด NAT แล้ว' : 'ปิด NAT แล้ว', 'success');
+                    // Reload NAT status immediately and again after 1 second
+                    loadNATStatus();
+                    setTimeout(() => {
+                        loadNATStatus();
+                    }, 1000);
+                } else {
+                    showStatus('ip-status', 'เกิดข้อผิดพลาด: ' + (result.error || result.message || text), 'error');
+                }
+            } catch (error) {
+                showStatus('ip-status', 'เกิดข้อผิดพลาด: ' + error.message, 'error');
+            }
+        }
+
+        // Load Nginx Config
+        async function loadNginxConfig() {
+            try {
+                const response = await fetch('/api/nginx-config.php?' + Date.now());
+                if (!response.ok) {
+                    throw new Error('HTTP ' + response.status);
+                }
+                const text = await response.text();
+                let data;
+                try {
+                    data = JSON.parse(text);
+                } catch (e) {
+                    throw new Error('ไม่ใช่ JSON: ' + text.substring(0, 100));
+                }
+                if (data.success) {
+                    document.getElementById('nginx-config-text').value = data.config;
+                    showStatus('nginx-status', 'โหลด config สำเร็จ', 'success');
+                } else {
+                    showStatus('nginx-status', data.error, 'error');
+                }
+            } catch (error) {
+                showStatus('nginx-status', 'เกิดข้อผิดพลาด: ' + error.message, 'error');
+            }
+        }
+
+        // Save Nginx Config
+        async function saveNginxConfig() {
+            const config = document.getElementById('nginx-config-text').value;
+            
+            if (!config.trim()) {
+                showStatus('nginx-status', 'Config ไม่สามารถว่างได้', 'error');
+                return;
+            }
+
+            if (!confirm('ยืนยันการบันทึก Nginx Config?')) {
+                return;
+            }
+
+            try {
+                const response = await fetch('/api/nginx-config.php', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ config: config })
+                });
+
+                const text = await response.text();
+                let data;
+                try {
+                    data = JSON.parse(text);
+                } catch (e) {
+                    throw new Error('ไม่ใช่ JSON: ' + text.substring(0, 100));
+                }
+                if (data.success) {
+                    showStatus('nginx-status', 'บันทึก config สำเร็จ! (ยังไม่ได้ reload)', 'success');
+                } else {
+                    showStatus('nginx-status', data.error, 'error');
+                }
+            } catch (error) {
+                showStatus('nginx-status', 'เกิดข้อผิดพลาด: ' + error.message, 'error');
+            }
+        }
+
+        // Reload Nginx
+        async function reloadNginx() {
+            if (!confirm('ยืนยันการ reload Nginx container?')) {
+                return;
+            }
+
+            try {
+                const response = await fetch('/api/nginx-reload.php', {
+                    method: 'POST'
+                });
+
+                const text = await response.text();
+                let data;
+                try {
+                    data = JSON.parse(text);
+                } catch (e) {
+                    throw new Error('ไม่ใช่ JSON: ' + text.substring(0, 100));
+                }
+                if (data.success) {
+                    showStatus('nginx-status', 'Reload Nginx สำเร็จ!', 'success');
+                } else {
+                    showStatus('nginx-status', data.error, 'error');
+                }
+            } catch (error) {
+                showStatus('nginx-status', 'เกิดข้อผิดพลาด: ' + error.message, 'error');
+            }
+        }
+
+        // Refresh Status
+        async function refreshStatus() {
+            try {
+                const ipResponse = await fetch('/ip.txt?' + Date.now());
+                const ipText = await ipResponse.text();
+                const ips = ipText.trim().split('\n');
+                document.getElementById('server-ip').textContent = ips.join(' / ') || 'ไม่พบ';
+
+                const containersResponse = await fetch('/api/containers-status.php?' + Date.now());
+                const text = await containersResponse.text();
+                let containersData;
+                try {
+                    containersData = JSON.parse(text);
+                } catch (e) {
+                    throw new Error('ไม่ใช่ JSON: ' + text.substring(0, 100));
+                }
+                if (containersData.success) {
+                    document.getElementById('containers-status').textContent = containersData.status;
+                    document.getElementById('nginx-status-info').textContent = 
+                        containersData.nginx_running ? 'ทำงานอยู่' : 'ไม่ทำงาน';
+                } else {
+                    document.getElementById('containers-status').textContent = 'ไม่สามารถโหลดสถานะ';
+                }
+            } catch (error) {
+                document.getElementById('containers-status').textContent = 'เกิดข้อผิดพลาด: ' + error.message;
+            }
+        }
+
+        // Show status message
+        function showStatus(elementId, message, type) {
+            const element = document.getElementById(elementId);
+            element.textContent = message;
+            element.className = `status ${type}`;
+            element.style.display = 'block';
+            
+            if (type === 'success') {
+                setTimeout(() => {
+                    element.style.display = 'none';
+                }, 5000);
+            }
+        }
+
+        // Initialize
+        loadCurrentIPs();
+        loadNATStatus();
+        setInterval(() => {
+            loadCurrentIPs();
+            loadNATStatus();
+        }, 5000);
+    </script>
+</body>
+</html>
